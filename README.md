@@ -1,224 +1,159 @@
-<p align="center">
-  <img src="screenshots/project-banner.png" alt="Velora Banner" width="100%">
-</p>
-
-<h1 align="center">🚀 Velora – AI-Powered Telegram Productivity Assistant</h1>
+<div align="center">
+  <img src="docs/banner.svg" width="100%" alt="Velora AI — Telegram Productivity Assistant" />
+</div>
 
 <p align="center">
-An intelligent AI assistant built with <strong>n8n</strong>, <strong>Telegram</strong>, <strong>Large Language Models (LLMs)</strong>, and <strong>Google Workspace</strong> to automate productivity through natural conversations, workflow automation, and AI-powered assistance.
+  <a href="#overview"><strong>Overview</strong></a>
+  &nbsp;&middot;&nbsp;
+  <a href="#architecture"><strong>Architecture</strong></a>
+  &nbsp;&middot;&nbsp;
+  <a href="#screenshots"><strong>Screenshots</strong></a>
+  &nbsp;&middot;&nbsp;
+  <a href="docs/Setup.md"><strong>Setup Guide</strong></a>
+  &nbsp;&middot;&nbsp;
+  <a href="#verification"><strong>Testing</strong></a>
 </p>
 
-<p align="center">
-  <img src="https://img.shields.io/badge/Built%20With-n8n-orange" />
-  <img src="https://img.shields.io/badge/AI-LLMs-blue" />
-  <img src="https://img.shields.io/badge/Telegram-Bot-2CA5E0" />
-  <img src="https://img.shields.io/badge/License-MIT-green" />
-</p>
+---
+
+## Overview
+
+**Velora AI** is a voice- and text-enabled Telegram productivity assistant orchestrated with **n8n**. It unifies conversational LLM reasoning with **Google Calendar**, **Google Tasks**, and **Gmail** inside one chat interface, enabling users to capture tasks, check schedules, read or send emails, and transcribe voice notes without switching apps.
+
+## Problem Statement
+
+Managing personal schedules, tasks, and email across separate mobile apps introduces friction—especially for quick voice notes captured on the move. Most standalone chatbots answer questions but cannot act directly on a user's workspace tools.
+
+## Solution
+
+A modular **24-node n8n LangChain workflow** (`16` functional nodes + `8` inline documentation notes) connects a Telegram bot trigger, OpenAI speech-to-text transcription, windowed conversation memory, an OpenRouter-backed LLM agent, and OAuth-scoped Google Workspace tools.
 
 ---
 
-# 📖 Overview
+## Key Features
 
-Velora is an AI-powered Telegram assistant that combines conversational AI with workflow automation to simplify everyday productivity.
+- **Voice & Text Input Routing:** Branches incoming Telegram voice recordings through OpenAI Speech-to-Text while passing text directly to the agent.
+- **LLM Reasoning via OpenRouter:** Uses `@n8n/n8n-nodes-langchain.lmChatOpenRouter` paired with `Window Buffer Memory` for multi-turn context.
+- **Google Calendar Integration:** Queries and manages calendar events from natural-language prompts.
+- **Google Tasks Management:** Creates new tasks and retrieves existing task lists (`Create a task`, `Get many tasks`).
+- **Gmail Automation:** Reads recent emails and dispatches outgoing messages via Gmail OAuth tool nodes.
+- **Secret-Free Export:** Stores zero API keys or tokens inside `workflow/velora-workflow.json`.
 
-The assistant enables users to interact naturally through Telegram using text and voice, manage Google Tasks, access calendars, retrieve emails, and automate routine workflows—all from a single conversational interface.
-
-This project demonstrates practical applications of AI agents, workflow orchestration, API integration, and Large Language Models (LLMs) using the n8n automation platform.
-
----
-
-# ✨ Features
-
-* 🤖 AI-powered conversational assistant
-* 💬 Natural language understanding
-* 🎤 Voice and text interaction
-* 📅 Google Calendar integration
-* ✅ Google Tasks management
-* 📧 Gmail integration
-* 🧠 Context-aware AI conversations
-* ⚡ Intelligent workflow automation
-* 🔗 Telegram Bot integration
-* 🔄 Modular n8n workflow architecture
+See [docs/features.md](docs/features.md) for the exact node-by-node mapping.
 
 ---
 
-# 🛠 Technology Stack
+## Technology Stack
 
-| Technology          | Purpose                     |
-| ------------------- | --------------------------- |
-| n8n                 | Workflow Automation         |
-| Telegram Bot API    | User Interaction            |
-| OpenRouter          | Large Language Model Access |
-| OpenAI              | Speech-to-Text              |
-| Google Calendar API | Calendar Management         |
-| Google Tasks API    | Task Management             |
-| Gmail API           | Email Integration           |
-| JSON                | Workflow Configuration      |
+| Layer | Technology |
+| :--- | :--- |
+| **Orchestration** | n8n (`workflow/velora-workflow.json`, 24 nodes) |
+| **Agent & Memory** | `@n8n/n8n-nodes-langchain.agent`, `memoryBufferWindow` |
+| **LLM & Speech** | OpenRouter Chat Model, OpenAI Speech-to-Text |
+| **Messaging** | Telegram Bot API |
+| **Workspace APIs** | Google Calendar, Google Tasks, Gmail (OAuth 2.0) |
+| **Validation** | Python `unittest` schema & secret-hygiene suite |
 
 ---
 
-# 🏗 Architecture
+## Architecture
 
-```text
-                User
-                  │
-                  ▼
-           Telegram Bot
-                  │
-                  ▼
-           n8n Workflow Engine
-                  │
-       ┌──────────┼──────────┐
-       │          │          │
-       ▼          ▼          ▼
- OpenRouter   Google APIs   Memory
-    (LLM)   Calendar • Gmail • Tasks
-       │
-       ▼
- AI Response Generation
-       │
-       ▼
- Telegram Response
+```mermaid
+flowchart TD
+    U["User (Text or Voice)"] --> TG["Telegram Trigger"]
+    TG --> IF{"Audio Attachment?"}
+    IF -- "Yes" --> DL["Get Voice File"] --> STT["OpenAI Speech-to-Text"] --> SET["Voice or Text"]
+    IF -- "No" --> SET
+    SET --> AGENT["LangChain AI Agent"]
+    MEM["Window Buffer Memory"] -.-> AGENT
+    LLM["OpenRouter LLM"] -.-> AGENT
+    GCAL["Google Calendar"] -.-> AGENT
+    GTASK["Google Tasks"] -.-> AGENT
+    GMAIL["Gmail"] -.-> AGENT
+    AGENT --> OUT["Telegram Reply"] --> U
 ```
 
----
-
-# 📸 Project Screenshots
-
-## n8n Workflow
-
-![Workflow](screenshots/n8n-workflow.png)
+Detailed diagram & notes: [docs/architecture.md](docs/architecture.md).
 
 ---
 
-## Telegram Conversation
+## Screenshots
 
-![Telegram Chat](screenshots/telegram-chat.png)
+### Modular n8n Workflow
+![Velora AI n8n Workflow](screenshots/n8n-workflow.png)
 
----
+### Telegram Conversation
+![Velora AI Telegram Chat](screenshots/telegram-chat.png)
 
-## Task Creation
-
-![Task Creation](screenshots/task-creation.png)
-
----
-
-## Voice Interaction
-
-![Voice Interaction](screenshots/voice-message.png)
+### Automated Task Creation
+![Velora AI Task Creation](screenshots/task-creation.png)
 
 ---
 
-# 📂 Project Structure
+## Installation & Setup
 
-```text
-Velora-AI-Telegram-Assistant
-│
-├── README.md
-├── LICENSE
-├── .gitignore
-│
-├── docs
-│   ├── architecture.md
-│   ├── features.md
-│   └── setup.md
-│
-├── workflow
-│   └── velora-workflow.json
-│
-└── screenshots
-    ├── project-banner.png
-    ├── n8n-workflow.png
-    ├── telegram-chat.png
-    ├── task-creation.png
-    └── voice-message.png
-```
+1. **Clone the repository**
+   ```bash
+   git clone https://github.com/hemanthrajkumarar2007/Velora-AI-Telegram-Assistant.git
+   cd Velora-AI-Telegram-Assistant
+   ```
+2. **Import the workflow** into your n8n instance: `workflow/velora-workflow.json`.
+3. **Configure credentials inside n8n** (Telegram Bot API, OpenRouter, OpenAI, and Google OAuth for Calendar, Tasks, and Gmail). See [docs/Setup.md](docs/Setup.md) and [`.env.example`](.env.example).
+4. **Activate** the workflow and message your bot on Telegram.
+
+> **Security Note:** `.env` is ignored via `.gitignore`. Never commit live tokens, OAuth client secrets, or personal webhook URLs.
 
 ---
 
-# 🚀 Getting Started
+## Verification
 
-## 1. Clone the Repository
+Run the automated workflow integrity and secret-hygiene checks:
 
 ```bash
-git clone https://github.com/hemanthrajkumarar2007/Velora-AI-Telegram-Assistant.git
+python -m unittest discover -s tests -v
 ```
 
-## 2. Import the Workflow
-
-Import `workflow/velora-workflow.json` into your n8n instance.
-
-## 3. Configure Credentials
-
-Set up the required credentials in n8n:
-
-* Telegram Bot API
-* OpenRouter API
-* OpenAI API (Speech-to-Text)
-* Google Calendar OAuth
-* Google Tasks OAuth
-* Gmail OAuth
-
-## 4. Activate the Workflow
-
-Enable the workflow and start chatting with your Telegram bot.
+Validates: JSON schema, all 9 required integration node types, unique non-empty node names, connection graph referential integrity, and zero hardcoded API keys/tokens.
 
 ---
 
-# 💡 Example Use Cases
+## Project Structure
 
-* Create and manage tasks
-* View upcoming calendar events
-* Read email summaries
-* Interact using voice or text
-* Ask general AI questions
-* Automate repetitive daily activities
-
----
-
-# 🎯 Skills Demonstrated
-
-* AI Workflow Automation
-* Large Language Models (LLMs)
-* Prompt Engineering
-* API Integration
-* Conversational AI
-* AI Agent Development
-* n8n Workflow Design
-* Google Workspace Integration
-* Telegram Bot Development
-
----
-
-# 🔮 Future Enhancements
-
-* Long-term memory
-* Multi-language support
-* WhatsApp integration
-* Weather updates
-* News summarization
-* Document analysis
-* Personal finance assistant
-* Voice response generation
+```text
+Velora-AI-Telegram-Assistant/
+├── .env.example
+├── .gitignore
+├── LICENSE
+├── README.md
+├── docs/
+│   ├── banner.svg
+│   ├── architecture.md
+│   ├── features.md
+│   └── Setup.md
+├── screenshots/
+│   ├── n8n-workflow.png
+│   ├── project-banner.png
+│   ├── task-creation.png
+│   └── telegram-chat.png
+├── tests/
+│   └── test_workflow.py
+└── workflow/
+    └── velora-workflow.json
+```
 
 ---
 
-# 👨‍💻 Author
+## Future Improvements
 
-**Hemanth Raj**
-
-Aspiring AI & Machine Learning Engineer passionate about building AI agents, workflow automation systems, and intelligent productivity applications.
-
-* GitHub: https://github.com/hemanthrajkumarar2007
+- Persistent long-term memory backed by a database instead of session buffer memory
+- Voice reply synthesis (TTS) for hands-free mobile responses
+- Scheduled morning briefing digest across Calendar, Tasks, and unread Gmail threads
 
 ---
 
-# 📄 License
+## Author & Contact
 
-This project is licensed under the MIT License.
+**Hemanth Rajkumar A R** — B.Tech AI & ML, NMIT Bengaluru  
+[GitHub](https://github.com/hemanthrajkumarar2007) &nbsp;&middot;&nbsp; [Portfolio](https://hemanth-rajkumar.vercel.app/) &nbsp;&middot;&nbsp; [LinkedIn](https://linkedin.com/in/hemanth-rajkumar) &nbsp;&middot;&nbsp; [Email](mailto:hemanthrajkumarar2007@gmail.com)
 
----
-
-# ⭐ Support
-
-If you found this project interesting, consider giving it a ⭐ on GitHub.
+Licensed under the [MIT License](LICENSE).
